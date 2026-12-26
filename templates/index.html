@@ -26,15 +26,23 @@
       line-height: 1.65;
     }
     .app {
-      max-width: 980px;
+      max-width: 1320px;
       margin: 0 auto;
       height: 100vh;
-      display: flex;
-      flex-direction: column;
+      display: grid;
+      grid-template-columns: minmax(260px, 320px) minmax(0, 1fr);
+      grid-template-rows: auto auto auto minmax(0, 1fr) auto;
+      grid-template-areas:
+        "header header"
+        "tools kb"
+        "tools chips"
+        "tools chat"
+        "tools composer";
+      gap: 12px 18px;
       padding: 16px 20px;
-      gap: 12px;
     }
     header {
+      grid-area: header;
       display: flex;
       align-items: center;
       justify-content: space-between;
@@ -64,6 +72,10 @@
 
     /* 工具库 */
     .tools {
+      grid-area: tools;
+      min-width: 0;
+      min-height: 0;
+      overflow-y: auto;
       background: var(--card);
       border: 1px solid var(--line);
       border-radius: 10px;
@@ -135,7 +147,7 @@
     .tool-warn { font-size: 11px; color: var(--danger); margin-top: 4px; }
     .tools-msg { font-size: 12px; margin-top: 6px; min-height: 16px; color: var(--muted); }
     .tools-msg.error { color: var(--danger); }
-    .chips { display: flex; gap: 8px; flex-wrap: wrap; }
+    .chips { grid-area: chips; display: flex; gap: 8px; flex-wrap: wrap; }
 
     /* 用户自定义工具面板 */
     .user-tools { margin-top: 8px; border-top: 1px dashed var(--line); padding-top: 8px; }
@@ -197,6 +209,8 @@
     }
     .chip:hover { border-color: var(--accent); color: var(--accent); }
     .kb {
+      grid-area: kb;
+      min-width: 0;
       background: var(--card);
       border: 1px solid var(--line);
       border-radius: 10px;
@@ -245,7 +259,9 @@
       font-size: 12px;
     }
     .chat {
-      flex: 1;
+      grid-area: chat;
+      min-width: 0;
+      min-height: 0;
       overflow-y: auto;
       display: flex;
       flex-direction: column;
@@ -304,6 +320,7 @@
     }
     .no-source { font-size: 12px; color: var(--muted); font-style: italic; }
     .composer {
+      grid-area: composer;
       background: var(--card);
       border: 1px solid var(--line);
       border-radius: 12px;
@@ -336,6 +353,19 @@
       cursor: pointer;
     }
     button.send:disabled { opacity: 0.6; cursor: not-allowed; }
+
+    /* 窄屏时恢复单列，工具栏回到顶部，避免挤压聊天区 */
+    @media (max-width: 900px) {
+      .app {
+        display: flex;
+        flex-direction: column;
+        max-width: 980px;
+        height: auto;
+        min-height: 100vh;
+      }
+      .tools { overflow: visible; }
+      .chat { flex: 1; min-height: 55vh; }
+    }
   </style>
 </head>
 <body>
