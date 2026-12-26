@@ -1,6 +1,8 @@
 """Flask 网页入口：课程问答 + 小测辅助 + 知识库管理。
 
-流程：收问题 -> search_notes 检索知识库 -> 拼提示词 -> 调 tju-llm -> 返回答案 + 来源。
+流程（工具库改造后的主干）：
+    收问题 -> 主干固定执行 BM25 检索 -> 选定工具（自动或手动）
+    -> 工具组织提示词并调模型 -> 返回「答案 + 来源片段」。
 只监听 127.0.0.1，密钥只从 .env 读取，绝不写死在代码里。
 """
 
@@ -14,14 +16,18 @@ from langchain_core.messages import HumanMessage, SystemMessage
 from langchain_openai import ChatOpenAI
 
 import rag
+import settings as settings_store
 from prompts import ACTIVE_SYSTEM_PROMPT, render_quiz_prompt, render_rag_prompt
+from tools import LEGACY_MODE_TO_TOOL, Tool, get_builtin, tool_catalog
+from usertools import list_user_tools
 
 BASE_DIR = Path(__file__).resolve().parent
 load_dotenv(BASE_DIR / ".env")  # 读取同目录 .env 中的模型配置
 
 app = Flask(__name__)
 PORT = 5000
-VALID_MODES = {"chat", "quiz_generate", "quiz_grade", "quiz_help"}
+VALID_MODES = set(LEGACY_MODE_TO_TOOL)
+TOP_K = 3  # 每次请求检索的片段数
 
 
 def get_llm() -> ChatOpenAI:
@@ -41,6 +47,17 @@ def get_llm() -> ChatOpenAI:
         temperature=0.2,
         timeout=60,
     )
+
+
+def invoke_model(system_prompt: str, user_prompt: str) -> str:
+    """调用模型并返回文本回复（供工具层复用，避免每个工具各写一遍）。"""
+    reply = get_llm().invoke(
+        [
+            SystemMessage(content=system_prompt),
+            HumanMessage(content=user_prompt),
+        ]
+    )
+    return reply.content
 
 
 def build_context(sources: list[dict]) -> str:
@@ -70,39 +87,107 @@ def index():
 
 @app.post("/api/chat")
 def chat():
+    """统一问答入口：检索 -> 选工具 -> 工具作答 -> 返回答案与来源。
+
+    兼容两种参数：
+      - tool：直接指定工具名（手动选择，阶段 3 起由界面传入）
+      - mode：旧版的 4 种模式标识，内部映射到同名工具（阶段 2 过渡期保留）
+    """
     data = request.get_json(silent=True) or {}
     question = str(data.get("question", "")).strip()
-    mode = str(data.get("mode", "chat")).strip()
-
     if not question:
         return jsonify({"error": "问题不能为空"}), 400
-    if mode not in VALID_MODES:
-        return jsonify({"error": f"不支持的模式：{mode}"}), 400
 
-    # 1) 本地 BM25 检索（内置讲义 + 用户上传资料，均带出处）
-    sources = rag.search_notes(question, k=3)
+    requested = str(data.get("tool", "") or data.get("mode", "") or "").strip()
+    if requested in LEGACY_MODE_TO_TOOL:
+        requested = LEGACY_MODE_TO_TOOL[requested]
+
+    catalog = tool_catalog(list_user_tools())
+
+    # 1) 主干固定执行 BM25 检索（内置讲义 + 用户上传资料，均带出处）
+    sources = rag.search_notes(question, k=TOP_K)
     context = build_context(sources)
 
-    # 2) 拼提示词：chat 走 RAG 模板；小测模式走出题/判题/答疑模板
-    if mode == "chat":
-        user_prompt = render_rag_prompt(context, question)
+    # 2) 选定工具：手动指定优先，否则走自动选择
+    tool: Tool | None = None
+    if requested:
+        tool = next((t for t in catalog if t.name == requested and t.enabled), None)
+        if tool is None:
+            return jsonify({"error": f"不可用的工具：{requested}", "sources": sources}), 400
     else:
-        user_prompt = render_quiz_prompt(mode.replace("quiz_", ""), context, question)
+        from selector import select_tool
 
-    # 3) 调用校内 OpenAI 兼容模型
+        tool, note = select_tool(question, catalog)
+        if tool is None:
+            return jsonify(
+                {"error": note or "无法确定使用哪个工具，请手动指定。", "sources": sources}, 400
+            )
+
+    # 3) 执行工具（工具内部组织提示词并调用模型）
     try:
-        reply = get_llm().invoke(
-            [
-                SystemMessage(content=ACTIVE_SYSTEM_PROMPT),
-                HumanMessage(content=user_prompt),
-            ]
-        )
-        answer = reply.content
+        result = tool.runner(question, context, sources)
     except Exception as exc:
-        return jsonify({"error": f"模型调用失败：{exc}", "sources": sources}), 500
+        return jsonify({"error": f"模型调用失败：{exc}", "sources": sources, "tool": tool.name}), 500
 
     # 4) 返回答案 + 来源片段（来源用于网页展示，证明回答来自本地知识库）
-    return jsonify({"answer": answer, "sources": sources, "mode": mode})
+    return jsonify(
+        {
+            "answer": result.get("answer", ""),
+            "sources": result.get("sources", sources),
+            "tool": tool.name,
+            "tool_label": tool.label,
+            "mode": requested or tool.name,
+        }
+    )
+
+
+@app.get("/api/tools")
+def tools_list():
+    """返回工具库清单：内置工具 + 用户自定义工具（含启用与确认状态）。"""
+    catalog = tool_catalog(list_user_tools())
+    prefs = settings_store.get_settings()
+    return jsonify(
+        {
+            "tools": [
+                {
+                    "name": t.name,
+                    "label": t.label,
+                    "description": t.description,
+                    "source": t.source,
+                    "examples": t.examples,
+                    "enabled": t.enabled,
+                    "warnings": t.warnings,
+                }
+                for t in catalog
+            ],
+            "tool_select_mode": prefs.get("tool_select_mode", "auto"),
+            "selected_tool": prefs.get("selected_tool", ""),
+        }
+    )
+
+
+@app.post("/api/tools/select")
+def tools_select():
+    """保存用户的工具选择偏好（自动 / 手动指定某个工具）。"""
+    data = request.get_json(silent=True) or {}
+    mode = str(data.get("tool_select_mode", "auto")).strip()
+    selected = str(data.get("selected_tool", "")).strip()
+
+    if mode not in ("auto", "manual"):
+        return jsonify({"error": "tool_select_mode 只能是 auto 或 manual"}), 400
+    if mode == "manual":
+        catalog = tool_catalog(list_user_tools())
+        if selected not in {t.name for t in catalog if t.enabled}:
+            return jsonify({"error": f"不可用的工具：{selected}"}), 400
+
+    prefs = settings_store.save_settings(tool_select_mode=mode, selected_tool=selected)
+    return jsonify(
+        {
+            "ok": True,
+            "tool_select_mode": prefs["tool_select_mode"],
+            "selected_tool": prefs["selected_tool"],
+        }
+    )
 
 
 @app.get("/api/knowledge")
