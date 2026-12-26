@@ -9,6 +9,15 @@ __pycache__/
 knowledge_base/uploads/*
 !knowledge_base/uploads/.gitkeep
 
+# 本地运行状态：个人设置、工具确认记录与对话历史
+data/*
+!data/.gitkeep
+
+# 用户自行开发的工具代码（属于使用者，不随仓库分发）
+user_tools/*
+!user_tools/.gitkeep
+!user_tools/README.md
+
 # 分发包与临时文件
 dist/
 pip-*/

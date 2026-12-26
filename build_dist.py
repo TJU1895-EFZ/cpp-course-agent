@@ -1,8 +1,15 @@
-"""生成便于分发的项目压缩包：排除 .env、虚拟环境与用户上传资料。
+"""生成便于分发的项目压缩包：排除 .env、虚拟环境与用户个人数据。
 
 运行：python build_dist.py
-产物：dist/cpp-course-agent-v2.1.zip（解压后双击「启动助手.bat」即可使用）
+产物：dist/cpp-course-agent-v3.0.zip（解压后双击「启动助手.bat」即可使用）
 采用白名单收录，避免临时文件、测试文件混入分发包。
+
+刻意不收录的内容（保护使用者隐私与安全）：
+  - .env（真实密钥）、.venv（本地虚拟环境）
+  - knowledge_base/uploads/ 里的个人上传资料
+  - data/ 里的本地设置与对话历史
+  - user_tools/ 里使用者自己写的工具代码
+  - tests/（回归基线仅供开发者使用）
 """
 
 import zipfile
@@ -10,14 +17,15 @@ from pathlib import Path
 
 BASE = Path(__file__).resolve().parent
 DIST = BASE / "dist"
-ZIP_PATH = DIST / "cpp-course-agent-v2.1.zip"
+ZIP_PATH = DIST / "cpp-course-agent-v3.0.zip"
 
 INCLUDED_ROOT_FILES = {
     "启动助手.bat", ".env.example", ".gitignore", "requirements.txt",
-    "test_llm.py", "rag.py", "prompts.py", "app.py", "build_dist.py", "README.md",
+    "test_llm.py", "rag.py", "prompts.py", "app.py", "build_dist.py",
+    "README.md", "settings.py", "tools.py",
 }
-INCLUDED_ROOT_DIRS = {"templates", "knowledge_base", "docs"}
-EXCLUDED_DIRS = {".venv", "venv", "__pycache__", "dist", ".git"}
+INCLUDED_ROOT_DIRS = {"templates", "knowledge_base", "docs", "tools"}
+EXCLUDED_DIRS = {".venv", "venv", "__pycache__", "dist", ".git", "data", "user_tools", "tests"}
 EXCLUDED_FILES = {".env"}
 EXCLUDED_SUFFIXES = {".pyc", ".pyo", ".log"}
 
@@ -49,7 +57,8 @@ def main() -> None:
             zf.write(path, arcname)
     print(f"已生成分发包：{ZIP_PATH}")
     print(f"包含 {len(files)} 个文件，大小 {ZIP_PATH.stat().st_size / 1024:.1f} KB")
-    print("已排除：.env、.venv、knowledge_base/uploads 中的个人资料、缓存与分发包自身")
+    print("已排除：.env、.venv、data/（本地设置与历史）、user_tools/（个人工具代码）、")
+    print("        knowledge_base/uploads/（个人资料）、缓存与分发包自身")
 
 
 if __name__ == "__main__":
