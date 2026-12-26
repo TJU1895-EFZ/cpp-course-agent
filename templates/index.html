@@ -51,15 +51,50 @@
     }
     h1 { font-size: 20px; margin: 0; }
     .subtitle { color: var(--muted); font-size: 13px; margin-top: 2px; }
-    .badge {
-      background: var(--accent-soft);
-      color: var(--accent);
-      border: 1px solid #bfdbfe;
+    .developer {
+      display: inline-flex;
+      align-items: center;
+      gap: 9px;
+      padding: 4px 12px 4px 4px;
+      border: 1px solid var(--line);
       border-radius: 999px;
-      padding: 4px 12px;
-      font-size: 12px;
+      background: #fff;
+      color: var(--text);
+      text-decoration: none;
       white-space: nowrap;
+      transition: border-color 0.15s ease, box-shadow 0.15s ease;
     }
+    .developer:hover {
+      border-color: #c7d2fe;
+      box-shadow: 0 2px 8px rgba(37, 99, 235, 0.08);
+    }
+    .dev-logo {
+      width: 30px;
+      height: 30px;
+      flex: 0 0 auto;
+      border-radius: 50%;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      background: linear-gradient(135deg, #1d4ed8, #7c3aed);
+      color: #fff;
+      line-height: 1;
+      box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.18);
+    }
+    .dev-logo-main {
+      font-family: Georgia, "Times New Roman", serif;
+      font-size: 12px;
+      font-weight: 700;
+    }
+    .dev-logo-year {
+      font-size: 6px;
+      letter-spacing: 0.35px;
+      margin-top: 1px;
+      opacity: 0.9;
+    }
+    .dev-credit { font-size: 12px; color: var(--muted); }
+    .dev-credit strong { color: #334155; font-weight: 600; }
     select {
       border: 1px solid var(--line);
       border-radius: 6px;
@@ -428,7 +463,14 @@
       <h1>C++ 课程学习助手</h1>
       <div class="subtitle">基于本地知识库的检索增强问答（BM25 + 校内 tju-llm）</div>
     </div>
-    <span class="badge">仅监听 127.0.0.1 · 回答附带讲义出处</span>
+    <a class="developer" href="https://github.com/TJU1895-EFZ" target="_blank" rel="noopener noreferrer"
+       title="访问开发者 GitHub 主页" aria-label="developed by 天津大学 TJU1895-EFZ">
+      <span class="dev-logo" aria-hidden="true">
+        <span class="dev-logo-main">T</span>
+        <span class="dev-logo-year">1895</span>
+      </span>
+      <span class="dev-credit">developed by <strong>天津大学 TJU1895-EFZ</strong></span>
+    </a>
   </header>
 
   <div class="tools">
