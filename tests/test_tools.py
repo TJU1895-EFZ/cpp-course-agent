@@ -92,11 +92,17 @@ def post(path: str, payload: dict) -> tuple[int, dict]:
 
 
 def cleanup_user_tools() -> None:
-    """清理测试期间放进 user_tools/ 的文件与相关设置。"""
-    for path in usertools.scan_tool_files():
-        path.unlink(missing_ok=True)
+    """只清理测试自己创建的 test_* 文件与相关设置，保留用户真实工具。"""
     prefs = settings_store.get_settings()
-    settings_store.save_settings(acknowledged_tools={}, enabled_user_tools=[])
+    acknowledged = dict(prefs.get("acknowledged_tools", {}))
+    enabled = list(prefs.get("enabled_user_tools", []))
+    for path in usertools.scan_tool_files():
+        if not path.name.startswith("test_"):
+            continue
+        path.unlink(missing_ok=True)
+        acknowledged.pop(path.name, None)
+        enabled = [name for name in enabled if name != path.name]
+    settings_store.save_settings(acknowledged_tools=acknowledged, enabled_user_tools=enabled)
 
 
 def test_catalog() -> None:
@@ -238,7 +244,36 @@ def test_auto_selection_covers_all() -> None:
         print(f"  PASS  {question[:24]:26s} -> {data.get('tool')}")
 
 
+def test_auto_user_tool_used() -> None:
+    """端到端：启用真实自定义工具后，自动选择能选中并真正执行它。"""
+    print("\n— 自定义工具自动选中并生效 —")
+    cleanup_user_tools()
+    tool_path = settings_store.USER_TOOLS_DIR / "test_glossary.py"
+    tool_path.write_text(SAMPLE_TOOL_WITH_TOOL, encoding="utf-8")
+    post("/api/user-tools/acknowledge", {"file": "test_glossary.py"})
+    post("/api/user-tools/enable", {"file": "test_glossary.py", "enabled": True})
+    post("/api/tools/select", {"tool_select_mode": "auto", "selected_tool": ""})
+
+    status, data = post(
+        "/api/chat",
+        {"question": "学习小组内部术语表里 ALPHA-7 是什么含义？"},
+    )
+    answer = data.get("answer") or ""
+    check(status == 200, f"自定义工具回答失败：{data.get('error')}")
+    check(data.get("tool") == "lookup_glossary",
+          f"自动选择未命中自定义工具，实际 {data.get('tool')}")
+    check("这是用户自建术语表里的解释" in answer,
+          f"自定义工具的结果未进入最终回答：{answer[:160]}")
+    print(f"  PASS  自动选中 lookup_glossary，工具结果进入回答（{len(answer)} 字）")
+    cleanup_user_tools()
+
+
 def main() -> int:
+    foreign = [p.name for p in usertools.scan_tool_files() if not p.name.startswith("test_")]
+    if foreign:
+        print("检测到非测试用户工具，已停止以避免误删或干扰测试：" + "、".join(foreign))
+        print("请先备份并移走这些文件，再运行本测试。")
+        return 2
     try:
         test_catalog()
         test_switch()
@@ -247,6 +282,7 @@ def main() -> int:
         test_user_tool_flow()
         test_broken_tool_isolated()
         test_auto_selection_covers_all()
+        test_auto_user_tool_used()
     finally:
         cleanup_user_tools()
 

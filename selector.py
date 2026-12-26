@@ -142,12 +142,21 @@ def select_tool(question: str, tools: list[Tool]) -> tuple[Tool | None, str]:
     if not enabled:
         return None, "没有启用任何工具"
 
+    use_model = os.getenv("TOOL_SELECT_USE_MODEL", "1").strip() != "0"
     tool = rule_select(question, enabled)
     if tool is not None:
+        # 规则只认识 4 个内置工具。如果用户启用了自定义工具，而规则恰好把问题
+        # 归到最通用的「课程问答」，再让模型在完整工具集上复核一次：
+        # 只有模型明确选中自定义工具时才覆盖，避免模型误判把内置意图改坏。
+        custom_tools = [t for t in enabled if t.source == "用户自定义"]
+        if use_model and tool.name == "qa_answer" and custom_tools:
+            picked, note = model_select(question, enabled)
+            if picked is not None and picked.source == "用户自定义":
+                return picked, "已启用自定义工具，由模型在完整工具集中复核：" + (note or "")
         return tool, "按请求特征自动匹配"
 
     # 规则无法判断时，才动用模型（会额外消耗一次调用）
-    if os.getenv("TOOL_SELECT_USE_MODEL", "1").strip() != "0":
+    if use_model:
         picked, note = model_select(question, enabled)
         if picked is not None:
             return picked, note

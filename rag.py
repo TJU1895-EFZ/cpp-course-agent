@@ -32,6 +32,8 @@ DOCUMENT_EXTENSIONS = {
     ".pdf", ".pptx", ".docx", ".xlsx", ".ppt", ".doc", ".xls", ".rtf",
 }
 ALLOWED_EXTENSIONS = TEXT_EXTENSIONS | DOCUMENT_EXTENSIONS
+# 可执行代码绝不允许通过上传通道进入项目：上传的文件只会被当作文本检索，不会被执行。
+EXECUTABLE_EXTENSIONS = {".py", ".pyc", ".pyd", ".pyw", ".bat", ".cmd", ".ps1", ".exe", ".dll", ".com", ".sh", ".vbs", ".jar"}
 LEGACY_EXTENSIONS = {".ppt", ".doc", ".xls"}  # 旧版二进制 Office，做尽力提取
 MAX_UPLOAD_BYTES = 20 * 1024 * 1024  # 单文件上限 20 MB（PPT / PDF 通常比文本大）
 MAX_UPLOAD_FILES = 20  # 单次批量上传文件数上限
@@ -377,6 +379,9 @@ def load_chunks() -> list[dict]:
     for path in _iter_knowledge_files():
         uploaded = path.parent == UPLOADS_DIR
         ext = path.suffix.lower()
+        if uploaded and ext in EXECUTABLE_EXTENSIONS:
+            # 双保险：即便有人手动把可执行文件拷进 uploads/，也不参与检索、更不会被执行
+            continue
         if ext == ".md":
             chunks.extend(_chunks_from_markdown(path, uploaded))
         elif ext in DOCUMENT_EXTENSIONS:

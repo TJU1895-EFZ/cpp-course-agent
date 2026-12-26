@@ -302,6 +302,16 @@ def knowledge_upload():
             continue
 
         ext = Path(name).suffix.lower()
+        if ext in rag.EXECUTABLE_EXTENSIONS:
+            results.append(
+                {
+                    "name": name,
+                    "ok": False,
+                    "error": "出于安全考虑，上传通道不接受可执行代码文件（.py/.bat/.exe 等）；"
+                             "自定义工具请放到 user_tools/ 目录并在那里确认启用。",
+                }
+            )
+            continue
         if ext not in rag.ALLOWED_EXTENSIONS:
             results.append(
                 {"name": name, "ok": False,
