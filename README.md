@@ -1,5 +1,7 @@
 # C++ 课程学习助手（本地知识库 RAG 智能体）
 
+GitHub 仓库：https://github.com/TJU1895-EFZ/cpp-course-agent
+
 「创新实践启蒙」结课作业项目：用 **Python + LangChain + Flask** 接入校内 OpenAI 兼容模型 `tju-llm`，配合 **BM25 本地知识库检索（RAG）**，回答 C++ 课程问题、辅助小测出题与判题，并支持自行上传资料扩充知识库。
 
 > 术语一句话解释：
