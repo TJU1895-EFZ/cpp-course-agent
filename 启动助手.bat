@@ -13,7 +13,7 @@ if not exist ".env" (
     echo [!] .env created from .env.example - please fill in your API key and restart.
 )
 
-".venv\Scripts\python.exe" -c "import flask, langchain_openai, dotenv, rank_bm25" 2>nul
+".venv\Scripts\python.exe" -c "import flask, langchain_openai, dotenv, rank_bm25, pypdf" 2>nul
 if errorlevel 1 (
     echo [2/3] Installing dependencies...
     ".venv\Scripts\python.exe" -m pip install -i https://pypi.tuna.tsinghua.edu.cn/simple -r requirements.txt

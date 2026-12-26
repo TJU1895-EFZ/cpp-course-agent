@@ -114,38 +114,77 @@ def knowledge_list():
             "chunks": len(rag.CHUNKS),
             "allowed_extensions": sorted(rag.ALLOWED_EXTENSIONS),
             "max_upload_mb": round(rag.MAX_UPLOAD_BYTES / 1024 / 1024, 1),
+            "max_upload_files": rag.MAX_UPLOAD_FILES,
         }
     )
 
 
 @app.post("/api/knowledge/upload")
 def knowledge_upload():
-    """上传资料到 knowledge_base/uploads/ 并热更新 BM25 索引。"""
-    file = request.files.get("file")
-    if file is None or not file.filename:
+    """批量上传资料到 knowledge_base/uploads/ 并热更新 BM25 索引。
+
+    兼容单文件字段 file 与多文件字段 files；逐个校验并汇总结果，
+    一次批量上传只重建一次索引。
+    """
+    files = request.files.getlist("files") or request.files.getlist("file")
+    files = [f for f in files if f and f.filename]
+    if not files:
         return jsonify({"error": "请选择要上传的文件"}), 400
-    try:
-        name = safe_filename(file.filename)
-    except ValueError as exc:
-        return jsonify({"error": str(exc)}), 400
-
-    ext = Path(name).suffix.lower()
-    if ext not in rag.ALLOWED_EXTENSIONS:
-        return jsonify({"error": f"暂不支持 {ext or '无扩展名'} 文件，支持：{', '.join(sorted(rag.ALLOWED_EXTENSIONS))}"}), 400
-
-    data = file.read(rag.MAX_UPLOAD_BYTES + 1)
-    if not data:
-        return jsonify({"error": "文件内容为空"}), 400
-    if len(data) > rag.MAX_UPLOAD_BYTES:
-        return jsonify({"error": "文件超过 2 MB 上限"}), 413
+    if len(files) > rag.MAX_UPLOAD_FILES:
+        return jsonify({"error": f"一次最多上传 {rag.MAX_UPLOAD_FILES} 个文件"}), 400
 
     rag.UPLOADS_DIR.mkdir(parents=True, exist_ok=True)
-    dest = (rag.UPLOADS_DIR / name).resolve()
-    if dest.parent != rag.UPLOADS_DIR.resolve():
-        return jsonify({"error": "非法文件路径"}), 400
-    dest.write_bytes(data)
+    results: list[dict] = []
+    max_mb = round(rag.MAX_UPLOAD_BYTES / 1024 / 1024)
+
+    for file in files:
+        try:
+            name = safe_filename(file.filename)
+        except ValueError as exc:
+            results.append({"name": file.filename, "ok": False, "error": str(exc)})
+            continue
+
+        ext = Path(name).suffix.lower()
+        if ext not in rag.ALLOWED_EXTENSIONS:
+            results.append(
+                {"name": name, "ok": False,
+                 "error": f"暂不支持 {ext or '无扩展名'} 文件，支持：{', '.join(sorted(rag.ALLOWED_EXTENSIONS))}"}
+            )
+            continue
+
+        data = file.read(rag.MAX_UPLOAD_BYTES + 1)
+        if not data:
+            results.append({"name": name, "ok": False, "error": "文件内容为空"})
+            continue
+        if len(data) > rag.MAX_UPLOAD_BYTES:
+            results.append({"name": name, "ok": False, "error": f"文件超过 {max_mb} MB 上限"})
+            continue
+
+        dest = (rag.UPLOADS_DIR / name).resolve()
+        if dest.parent != rag.UPLOADS_DIR.resolve():
+            results.append({"name": name, "ok": False, "error": "非法文件路径"})
+            continue
+        dest.write_bytes(data)
+        results.append({"name": name, "ok": True})
+
     chunks = rag.reload_index()
-    return jsonify({"ok": True, "name": name, "chunks": chunks, "uploads": rag.list_uploads()})
+    warnings = list(rag.PARSE_WARNINGS)
+    for item in results:
+        if item["ok"]:
+            item["chunks"] = sum(1 for c in rag.CHUNKS if c["source"] == item["name"])
+            item["warnings"] = [w for w in warnings if w.startswith(item["name"] + "：")]
+
+    ok_count = sum(1 for item in results if item["ok"])
+    return jsonify(
+        {
+            "ok": ok_count > 0,
+            "results": results,
+            "name": results[0]["name"] if results else "",
+            "chunks": chunks,
+            "uploads": rag.list_uploads(),
+            "warnings": warnings,
+        }
+    ), (200 if ok_count > 0 else 400)
 
 
 @app.post("/api/knowledge/delete")

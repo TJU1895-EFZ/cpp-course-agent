@@ -99,7 +99,7 @@
     .kb-title { font-size: 13px; font-weight: 600; }
     .kb-status { font-size: 12px; color: var(--muted); }
     .kb-actions { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
-    input[type=file] { font-size: 12px; max-width: 260px; }
+    input[type=file] { font-size: 12px; max-width: 320px; }
     button.kb-btn {
       border: 1px solid var(--accent);
       background: var(--accent-soft);
@@ -253,8 +253,8 @@
         <span class="kb-status" id="kbStatus">正在加载…</span>
       </div>
       <div class="kb-actions">
-        <input type="file" id="kbFile" accept=".md,.txt,.cpp,.h,.hpp,.cc,.c,.py">
-        <button class="kb-btn" id="kbUpload" type="button">上传并加入检索</button>
+        <input type="file" id="kbFile" multiple accept=".md,.txt,.cpp,.h,.hpp,.cc,.c,.py,.java,.js,.ts,.cs,.json,.csv,.html,.htm,.xml,.sql,.log,.ini,.yaml,.yml,.pdf,.pptx,.docx,.xlsx,.ppt,.doc,.xls,.rtf">
+        <button class="kb-btn" id="kbUpload" type="button">上传并加入检索（可多选）</button>
       </div>
     </div>
     <div class="kb-msg" id="kbMsg"></div>
@@ -297,6 +297,7 @@
   const kbList = document.getElementById("kbList");
   const kbMsg = document.getElementById("kbMsg");
   const kbFile = document.getElementById("kbFile");
+  const kbUpload = document.getElementById("kbUpload");
 
   const HINTS = {
     chat: "优先依据知识库回答并标出处；未覆盖时说明后可用通用知识补充。",
@@ -321,7 +322,7 @@
     kbStatus.textContent = "已加载 " + data.chunks + " 个检索片段 · 上传 " + data.uploads.length + " 份";
     kbList.textContent = "";
     if (!data.uploads.length) {
-      kbList.appendChild(make("span", "kb-status", "暂无上传资料（可上传 .md / .txt / .cpp / .h / .py，单文件 ≤ 2 MB）"));
+      kbList.appendChild(make("span", "kb-status", "暂无上传资料（支持 .md/.txt/代码/.pdf/.pptx/.docx/.xlsx 等，可一次多选，单文件 ≤ 20 MB）"));
       return;
     }
     data.uploads.forEach(item => {
@@ -345,20 +346,39 @@
   }
 
   async function uploadFile() {
-    const file = kbFile.files[0];
-    if (!file) { setKbMsg("请先选择文件", true); return; }
+    const files = Array.from(kbFile.files || []);
+    if (!files.length) { setKbMsg("请先选择文件（可一次选中多个）", true); return; }
     const form = new FormData();
-    form.append("file", file);
-    setKbMsg("正在上传并重建索引…", false);
+    files.forEach(file => form.append("files", file));
+    setKbMsg("正在上传 " + files.length + " 个文件并重建索引…", false);
+    kbUpload.disabled = true;
     try {
       const res = await fetch("/api/knowledge/upload", { method: "POST", body: form });
       const data = await res.json();
-      if (!res.ok) { setKbMsg(data.error || "上传失败", true); return; }
-      kbFile.value = "";
-      renderKb(data);
-      setKbMsg("已加入知识库：" + data.name + "，当前共 " + data.chunks + " 个检索片段", false);
+      const results = data.results || [];
+      const ok = results.filter(r => r.ok);
+      const failed = results.filter(r => !r.ok);
+      const parts = [];
+      if (ok.length) {
+        parts.push("成功 " + ok.length + " 个：" + ok.map(r =>
+          r.name + "（" + r.chunks + " 段" +
+          (r.warnings && r.warnings.length ? "；" + r.warnings.join("；") : "") + "）"
+        ).join("、"));
+      }
+      if (failed.length) {
+        parts.push("失败 " + failed.length + " 个：" + failed.map(r =>
+          r.name + "（" + r.error + "）"
+        ).join("、"));
+      }
+      if (data.error && !results.length) parts.push(data.error);
+      if (typeof data.chunks === "number") parts.push("当前共 " + data.chunks + " 个检索片段");
+      setKbMsg(parts.join("；"), failed.length > 0 || !ok.length);
+      if (data.uploads) renderKb(data);
+      if (ok.length) kbFile.value = "";
     } catch (err) {
       setKbMsg("上传失败：" + err, true);
+    } finally {
+      kbUpload.disabled = false;
     }
   }
 
@@ -379,7 +399,12 @@
   }
 
   modeEl.addEventListener("change", () => { hintEl.textContent = HINTS[modeEl.value]; });
-  document.getElementById("kbUpload").addEventListener("click", uploadFile);
+  kbUpload.addEventListener("click", uploadFile);
+  kbFile.addEventListener("change", () => {
+    const n = kbFile.files.length;
+    if (n > 1) setKbMsg("已选择 " + n + " 个文件，点击「上传并加入检索」批量加入", false);
+    else if (n === 1) setKbMsg("已选择：" + kbFile.files[0].name, false);
+  });
 
   document.querySelectorAll(".chip[data-q]").forEach(btn => {
     btn.addEventListener("click", () => {

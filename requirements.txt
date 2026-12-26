@@ -8,3 +8,5 @@ flask>=3.0,<4.0
 python-dotenv>=1.0,<2.0
 # 本地 BM25 关键词检索（不依赖向量库/embedding）
 rank-bm25>=0.2.2,<1.0
+# 上传 PDF 资料时提取文本（PPTX/DOCX/XLSX 用标准库直接解析，无需额外依赖）
+pypdf>=5.0,<8.0
