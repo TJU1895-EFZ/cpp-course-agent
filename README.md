@@ -136,7 +136,7 @@ python app.py
 # 24 项：子进程环境剥离、超时、两种工具写法、哈希确认、AST 元信息安全
 .\.venv\Scripts\python.exe tests\test_user_tools.py
 
-# 44 项：工具清单、自动/手动切换、持久化、用户工具全流程、自定义工具端到端
+# 46 项：工具清单、自动/手动切换、持久化、用户工具全流程、自定义工具端到端
 .\.venv\Scripts\python.exe tests\test_tools.py
 
 # 18 项：分发包必需文件、敏感文件排除、Python 语法

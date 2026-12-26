@@ -592,7 +592,9 @@
       });
       const data = await res.json();
       if (!res.ok) { setToolsMsg(data.error || "保存失败", true); return; }
-      renderTools(data);
+      // 接口应带回完整工具清单；即使只返回切换结果，也不能把列表清空
+      if (Array.isArray(data.tools)) renderTools(data);
+      else await loadTools();
       setToolsMsg(selectMode === "auto"
         ? "已切回自动选择：由系统根据你的问题挑选合适的工具。"
         : "已手动指定工具：" + (toolLabel(selectedTool) || selectedTool), false);

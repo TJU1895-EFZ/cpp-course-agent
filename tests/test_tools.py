@@ -120,6 +120,9 @@ def test_switch() -> None:
     print("\n— 自动 / 手动切换 —")
     status, data = post("/api/tools/select", {"tool_select_mode": "manual", "selected_tool": "quiz_generate"})
     check(status == 200 and data["tool_select_mode"] == "manual", "切换手动失败")
+    check(len(data.get("tools", [])) >= 4, "切换模式的响应未带回工具列表")
+    check(any(t.get("name") == "quiz_generate" for t in data.get("tools", [])),
+          "切换模式的响应缺少当前选中的工具")
     check(settings_store.get_settings()["tool_select_mode"] == "manual", "手动模式未持久化")
 
     status, data = get("/api/tools")

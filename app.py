@@ -147,25 +147,29 @@ def chat():
     )
 
 
+def tool_rows() -> list[dict]:
+    """把完整工具清单序列化为网页渲染所需的字段。"""
+    return [
+        {
+            "name": t.name,
+            "label": t.label,
+            "description": t.description,
+            "source": t.source,
+            "examples": t.examples,
+            "enabled": t.enabled,
+            "warnings": t.warnings,
+        }
+        for t in tool_catalog(list_user_tools())
+    ]
+
+
 @app.get("/api/tools")
 def tools_list():
     """返回工具库清单：内置工具 + 用户自定义工具（含启用与确认状态）。"""
-    catalog = tool_catalog(list_user_tools())
     prefs = settings_store.get_settings()
     return jsonify(
         {
-            "tools": [
-                {
-                    "name": t.name,
-                    "label": t.label,
-                    "description": t.description,
-                    "source": t.source,
-                    "examples": t.examples,
-                    "enabled": t.enabled,
-                    "warnings": t.warnings,
-                }
-                for t in catalog
-            ],
+            "tools": tool_rows(),
             "tool_select_mode": prefs.get("tool_select_mode", "auto"),
             "selected_tool": prefs.get("selected_tool", ""),
         }
@@ -192,6 +196,7 @@ def tools_select():
             "ok": True,
             "tool_select_mode": prefs["tool_select_mode"],
             "selected_tool": prefs["selected_tool"],
+            "tools": tool_rows(),
         }
     )
 
