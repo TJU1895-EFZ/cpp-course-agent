@@ -43,6 +43,7 @@ DEFAULT_SETTINGS: dict[str, Any] = {
 }
 
 _state: dict[str, Any] = {}
+_state_mtime: float = 0.0
 
 
 def _default_settings() -> dict[str, Any]:
@@ -73,9 +74,10 @@ def _atomic_write(path: Path, payload: dict) -> None:
 
 def load_settings() -> dict[str, Any]:
     """读取设置；文件缺失或损坏时退回默认值，绝不抛异常。"""
-    global _state
+    global _state, _state_mtime
     ensure_dirs()
     data = _default_settings()
+    mtime = 0.0
     if SETTINGS_FILE.is_file():
         try:
             raw = json.loads(SETTINGS_FILE.read_text(encoding="utf-8"))
@@ -84,30 +86,47 @@ def load_settings() -> dict[str, Any]:
                     if key in raw:
                         data[key] = raw[key]
                 data["version"] = SETTINGS_VERSION
+            mtime = SETTINGS_FILE.stat().st_mtime
         except (json.JSONDecodeError, OSError):
             # 坏文件不阻断启动：退回默认，下一次保存会覆盖它
             pass
     _state = data
+    _state_mtime = mtime
     return _state
 
 
 def get_settings() -> dict[str, Any]:
-    """返回当前设置（内存副本）。"""
+    """返回当前设置。
+
+    会先检查磁盘上的文件是否被其他进程改动过（例如用户在另一个终端改了配置），
+    发现变化就重新读取，避免内存态与磁盘不一致。
+    """
+    global _state_mtime
     if not _state:
+        return load_settings()
+    try:
+        current_mtime = SETTINGS_FILE.stat().st_mtime if SETTINGS_FILE.is_file() else 0.0
+    except OSError:
+        current_mtime = 0.0
+    if current_mtime != _state_mtime:
         return load_settings()
     return _state
 
 
 def save_settings(**updates: Any) -> dict[str, Any]:
     """更新并原子写回设置，返回写入后的完整设置。"""
-    current = get_settings()
+    current = dict(get_settings())
     current.update(updates)
     current["version"] = SETTINGS_VERSION
     ensure_dirs()
     _atomic_write(SETTINGS_FILE, current)
-    global _state
+    global _state, _state_mtime
     _state = current
-    return current
+    try:
+        _state_mtime = SETTINGS_FILE.stat().st_mtime
+    except OSError:
+        _state_mtime = 0.0
+    return _state
 
 
 def reset_settings() -> dict[str, Any]:

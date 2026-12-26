@@ -52,17 +52,6 @@
       font-size: 12px;
       white-space: nowrap;
     }
-    .toolbar {
-      background: var(--card);
-      border: 1px solid var(--line);
-      border-radius: 10px;
-      padding: 10px 14px;
-      display: flex;
-      align-items: center;
-      gap: 12px;
-      flex-wrap: wrap;
-    }
-    .toolbar label { font-size: 13px; color: var(--muted); white-space: nowrap; }
     select {
       border: 1px solid var(--line);
       border-radius: 6px;
@@ -72,7 +61,131 @@
       font-size: 14px;
     }
     #modeHint { font-size: 13px; color: var(--muted); }
+
+    /* 工具库 */
+    .tools {
+      background: var(--card);
+      border: 1px solid var(--line);
+      border-radius: 10px;
+      padding: 10px 14px;
+    }
+    .tools-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+    .tools-title { font-size: 13px; font-weight: 600; }
+    .tools-status { font-size: 12px; color: var(--muted); }
+    .tools-mode {
+      display: inline-flex;
+      border: 1px solid var(--line);
+      border-radius: 6px;
+      overflow: hidden;
+    }
+    .tools-mode button {
+      border: none;
+      background: #fff;
+      color: var(--muted);
+      padding: 4px 12px;
+      font-size: 12px;
+      cursor: pointer;
+    }
+    .tools-mode button.on { background: var(--accent); color: #fff; }
+    .tool-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+      gap: 8px;
+      margin-top: 8px;
+    }
+    .tool-card {
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      padding: 8px 10px;
+      background: #fff;
+      cursor: pointer;
+      text-align: left;
+      font: inherit;
+      color: var(--text);
+    }
+    .tool-card:hover { border-color: var(--accent); }
+    .tool-card.on { border-color: var(--accent); background: var(--accent-soft); }
+    .tool-card.disabled { opacity: 0.55; cursor: not-allowed; }
+    .tool-name { font-size: 13px; font-weight: 600; display: flex; align-items: center; gap: 6px; }
+    .tool-desc {
+      font-size: 12px;
+      color: var(--muted);
+      margin-top: 4px;
+      line-height: 1.5;
+      display: -webkit-box;
+      -webkit-line-clamp: 3;
+      -webkit-box-orient: vertical;
+      overflow: hidden;
+    }
+    .tool-tag {
+      font-size: 11px;
+      color: var(--accent);
+      background: var(--accent-soft);
+      border-radius: 999px;
+      padding: 1px 7px;
+      font-weight: 400;
+    }
+    .tool-tag.user { color: #7c3aed; background: #f5f3ff; }
+    .tool-warn { font-size: 11px; color: var(--danger); margin-top: 4px; }
+    .tools-msg { font-size: 12px; margin-top: 6px; min-height: 16px; color: var(--muted); }
+    .tools-msg.error { color: var(--danger); }
     .chips { display: flex; gap: 8px; flex-wrap: wrap; }
+
+    /* 用户自定义工具面板 */
+    .user-tools { margin-top: 8px; border-top: 1px dashed var(--line); padding-top: 8px; }
+    .ut-head {
+      display: flex; align-items: center; justify-content: space-between;
+      gap: 10px; flex-wrap: wrap;
+    }
+    .ut-title { font-size: 12px; font-weight: 600; color: var(--muted); }
+    .ut-list { display: flex; flex-direction: column; gap: 6px; margin-top: 6px; }
+    .ut-item {
+      display: flex; align-items: center; gap: 8px; flex-wrap: wrap;
+      background: var(--source-bg); border: 1px solid var(--line);
+      border-radius: 6px; padding: 5px 9px; font-size: 12px;
+    }
+    .ut-name { font-weight: 600; }
+    .ut-state { color: var(--muted); }
+    .ut-state.on { color: #15803d; }
+    .ut-state.wait { color: #b45309; }
+    .ut-actions { margin-left: auto; display: flex; gap: 6px; }
+    button.mini-btn {
+      border: 1px solid var(--line); background: #fff; color: var(--accent);
+      border-radius: 4px; padding: 1px 8px; font-size: 11px; cursor: pointer;
+    }
+    button.mini-btn.danger { color: var(--danger); }
+    .risk-box {
+      position: fixed; inset: 0; background: rgba(15, 23, 42, 0.45);
+      display: flex; align-items: center; justify-content: center; padding: 20px; z-index: 50;
+    }
+    .risk-card {
+      background: #fff; border-radius: 12px; padding: 18px 20px;
+      max-width: 520px; width: 100%; border: 1px solid var(--line);
+      max-height: 86vh; overflow: auto;
+    }
+    .risk-card h3 { margin: 0 0 6px; font-size: 15px; }
+    .risk-card ul { margin: 8px 0; padding-left: 20px; font-size: 13px; line-height: 1.7; }
+    .risk-notice {
+      background: #fff7ed; border: 1px solid #fed7aa; color: #9a3412;
+      border-radius: 6px; padding: 8px 10px; font-size: 12px; line-height: 1.6;
+    }
+    .risk-label { display: flex; gap: 8px; align-items: flex-start; font-size: 13px; margin-top: 10px; }
+    .risk-actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 14px; }
+    button.risk-cancel {
+      border: 1px solid var(--line); background: #fff; color: var(--text);
+      border-radius: 6px; padding: 6px 16px; font-size: 13px; cursor: pointer;
+    }
+    button.risk-ok {
+      border: none; background: var(--danger); color: #fff;
+      border-radius: 6px; padding: 6px 16px; font-size: 13px; cursor: pointer;
+    }
+    button.risk-ok:disabled { opacity: 0.5; cursor: not-allowed; }
     .chip {
       border: 1px solid var(--line);
       background: var(--card);
@@ -235,15 +348,26 @@
     <span class="badge">仅监听 127.0.0.1 · 回答附带讲义出处</span>
   </header>
 
-  <div class="toolbar">
-    <label for="mode">使用模式</label>
-    <select id="mode">
-      <option value="chat">课程问答（RAG）</option>
-      <option value="quiz_generate">小测辅助 · 出题</option>
-      <option value="quiz_grade">小测辅助 · 判题</option>
-      <option value="quiz_help">小测辅助 · 答疑</option>
-    </select>
-    <span id="modeHint">优先依据知识库回答并标出处；未覆盖时说明后可用通用知识补充。</span>
+  <div class="tools">
+    <div class="tools-head">
+      <div>
+        <span class="tools-title">工具库</span>
+        <span class="tools-status" id="toolsStatus">正在加载…</span>
+      </div>
+      <div class="tools-mode">
+        <button type="button" id="modeAuto" class="on">自动选择</button>
+        <button type="button" id="modeManual">手动指定</button>
+      </div>
+    </div>
+    <div class="tool-grid" id="toolGrid"></div>
+    <div class="user-tools">
+      <div class="ut-head">
+        <span class="ut-title">我的工具（user_tools/ 目录，代码在本机执行）</span>
+        <span class="ut-title" id="utStatus"></span>
+      </div>
+      <div class="ut-list" id="utList"></div>
+    </div>
+    <div class="tools-msg" id="toolsMsg"></div>
   </div>
 
   <div class="kb">
@@ -262,18 +386,20 @@
   </div>
 
   <div class="chips">
-    <button class="chip" type="button" data-mode="chat" data-q="指针和引用的区别">示例：指针和引用的区别</button>
-    <button class="chip" type="button" data-mode="chat" data-q="讲讲虚析构函数的作用">示例：虚析构函数</button>
-    <button class="chip" type="button" data-mode="chat" data-q="unique_ptr 和 shared_ptr 有什么区别">示例：智能指针</button>
-    <button class="chip" type="button" data-mode="quiz_generate" data-q="围绕继承与多态出一道问答或判断题">示例：出一道小测题</button>
-    <button class="chip" type="button" data-mode="quiz_grade" data-q="题目：指针和引用的三点主要区别是什么？学生答案：指针可以为空，引用不能为空，其他一样。请判题。">示例：判一道小测题</button>
-    <button class="chip" type="button" data-mode="chat" data-q="量子纠缠与黑洞熵的关系是什么？">示例：讲义未覆盖的问题</button>
+    <button class="chip" type="button" data-q="指针和引用的区别">示例：指针和引用的区别</button>
+    <button class="chip" type="button" data-q="讲讲虚析构函数的作用">示例：虚析构函数</button>
+    <button class="chip" type="button" data-q="unique_ptr 和 shared_ptr 有什么区别">示例：智能指针</button>
+    <button class="chip" type="button" data-q="围绕继承与多态出一道问答或判断题">示例：出一道小测题</button>
+    <button class="chip" type="button" data-q="题目：指针和引用的三点主要区别是什么？学生答案：指针可以为空，引用不能为空，其他一样。请判题。">示例：判一道小测题</button>
+    <button class="chip" type="button" data-q="量子纠缠与黑洞熵的关系是什么？">示例：讲义未覆盖的问题</button>
   </div>
 
   <main id="chat" class="chat">
     <div class="welcome">
       <strong>欢迎使用！</strong> 提问前系统会先用 BM25 在本地 <code>knowledge_base/</code>（内置讲义 + 你上传的资料）中检索最相关段落，
-      再把「知识库材料 + 你的问题」发给模型。每条回答下方都会显示<strong>来源片段</strong>；若知识库未覆盖，助手会明确声明后改用通用知识补充，不会冒充讲义内容。
+      再把「知识库材料 + 你的问题」交给模型。每条回答下方都会显示<strong>来源片段</strong>与<strong>本次使用的工具</strong>；
+      若知识库未覆盖，助手会明确声明后改用通用知识补充，不会冒充讲义内容。
+      默认由系统<strong>自动挑选工具</strong>，你也可以在「工具库」里点选卡片手动指定。
     </div>
   </main>
 
@@ -290,21 +416,257 @@
   const chatEl = document.getElementById("chat");
   const formEl = document.getElementById("form");
   const inputEl = document.getElementById("question");
-  const modeEl = document.getElementById("mode");
-  const hintEl = document.getElementById("modeHint");
   const sendEl = document.getElementById("send");
   const kbStatus = document.getElementById("kbStatus");
   const kbList = document.getElementById("kbList");
   const kbMsg = document.getElementById("kbMsg");
   const kbFile = document.getElementById("kbFile");
   const kbUpload = document.getElementById("kbUpload");
+  const toolGrid = document.getElementById("toolGrid");
+  const toolsStatus = document.getElementById("toolsStatus");
+  const toolsMsg = document.getElementById("toolsMsg");
+  const modeAutoBtn = document.getElementById("modeAuto");
+  const modeManualBtn = document.getElementById("modeManual");
 
-  const HINTS = {
-    chat: "优先依据知识库回答并标出处；未覆盖时说明后可用通用知识补充。",
-    quiz_generate: "优先依据知识库出题，可写希望考查的知识点或题型。",
-    quiz_grade: "把「题目 + 学生答案」粘贴到输入框，按知识库要点判分。",
-    quiz_help: "粘贴小测题目，优先依据知识库讲解思路，未覆盖时明确说明。"
-  };
+  // 工具选择状态：auto = 由系统自动挑选；manual = 使用手动指定的工具
+  let selectMode = "auto";
+  let selectedTool = "";
+  let toolCatalog = [];
+
+  function setToolsMsg(text, isError) {
+    toolsMsg.textContent = text;
+    toolsMsg.className = "tools-msg" + (isError ? " error" : "");
+  }
+
+  function renderTools(data) {
+    selectMode = data.tool_select_mode || "auto";
+    selectedTool = data.selected_tool || "";
+    toolCatalog = data.tools || [];
+    modeAutoBtn.className = selectMode === "auto" ? "on" : "";
+    modeManualBtn.className = selectMode === "manual" ? "on" : "";
+
+    const enabledCount = toolCatalog.filter(t => t.enabled).length;
+    toolsStatus.textContent = "共 " + toolCatalog.length + " 个工具（可用 " + enabledCount + " 个）· "
+      + (selectMode === "auto" ? "当前：自动选择" : ("当前：手动指定 " + (toolLabel(selectedTool) || selectedTool || "未选择")));
+
+    toolGrid.textContent = "";
+    toolCatalog.forEach(tool => {
+      const card = make("button", "tool-card");
+      card.type = "button";
+      if (!tool.enabled) card.classList.add("disabled");
+      if (selectMode === "manual" && tool.name === selectedTool) card.classList.add("on");
+
+      const name = make("div", "tool-name");
+      name.appendChild(make("span", "", tool.label));
+      const tag = make("span", "tool-tag" + (tool.source === "用户自定义" ? " user" : ""), tool.source);
+      name.appendChild(tag);
+      card.appendChild(name);
+      card.appendChild(make("div", "tool-desc", tool.description));
+      if (tool.warnings && tool.warnings.length) {
+        card.appendChild(make("div", "tool-warn", tool.warnings.join("；")));
+      }
+      card.addEventListener("click", () => pickTool(tool));
+      toolGrid.appendChild(card);
+    });
+  }
+
+  function toolLabel(name) {
+    const found = toolCatalog.find(t => t.name === name);
+    return found ? found.label : "";
+  }
+
+  async function pickTool(tool) {
+    if (!tool.enabled) {
+      setToolsMsg("工具「" + tool.label + "」当前不可用。", true);
+      return;
+    }
+    if (selectMode !== "manual") {
+      // 自动模式下点击工具卡片 = 切换到手动并指定它
+      selectMode = "manual";
+      selectedTool = tool.name;
+    } else if (selectedTool === tool.name) {
+      // 再次点击同一个 = 退回自动选择
+      selectMode = "auto";
+      selectedTool = "";
+    } else {
+      selectedTool = tool.name;
+    }
+    await persistSelect();
+  }
+
+  async function persistSelect() {
+    try {
+      const res = await fetch("/api/tools/select", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ tool_select_mode: selectMode, selected_tool: selectedTool })
+      });
+      const data = await res.json();
+      if (!res.ok) { setToolsMsg(data.error || "保存失败", true); return; }
+      renderTools(data);
+      setToolsMsg(selectMode === "auto"
+        ? "已切回自动选择：由系统根据你的问题挑选合适的工具。"
+        : "已手动指定工具：" + (toolLabel(selectedTool) || selectedTool), false);
+    } catch (err) {
+      setToolsMsg("保存失败：" + err, true);
+    }
+  }
+
+  modeAutoBtn.addEventListener("click", () => {
+    if (selectMode === "auto") return;
+    selectMode = "auto"; selectedTool = "";
+    persistSelect();
+  });
+  modeManualBtn.addEventListener("click", () => {
+    if (selectMode === "manual") return;
+    selectMode = "manual";
+    if (!selectedTool) {
+      const first = toolCatalog.find(t => t.enabled);
+      selectedTool = first ? first.name : "";
+    }
+    persistSelect();
+  });
+
+  async function loadTools() {
+    try {
+      const res = await fetch("/api/tools");
+      const data = await res.json();
+      renderTools(data);
+    } catch (err) {
+      toolsStatus.textContent = "工具库加载失败";
+    }
+  }
+
+  /* ---------- 用户自定义工具：风险告知与确认 ---------- */
+
+  const utList = document.getElementById("utList");
+  const utStatus = document.getElementById("utStatus");
+  let riskNotice = null;
+
+  async function loadUserTools() {
+    try {
+      const res = await fetch("/api/user-tools");
+      const data = await res.json();
+      riskNotice = data.risk_notice;
+      renderUserTools(data.tools || []);
+    } catch (err) {
+      utStatus.textContent = "加载失败";
+    }
+  }
+
+  function renderUserTools(rows) {
+    utList.textContent = "";
+    utStatus.textContent = rows.length ? ("共 " + rows.length + " 个") : "";
+    if (!rows.length) {
+      utList.appendChild(make("span", "ut-state",
+        "暂无自定义工具。把 .py 文件放进 user_tools/ 目录后刷新页面即可（写法见该目录下的 README.md）。"));
+      return;
+    }
+    rows.forEach(row => {
+      const item = make("div", "ut-item");
+      item.appendChild(make("span", "ut-name", row.file));
+      if (row.acknowledged) {
+        item.appendChild(make("span", "ut-state on", row.enabled ? "已确认 · 已启用" : "已确认 · 未启用"));
+      } else {
+        item.appendChild(make("span", "ut-state wait", "待确认风险"));
+      }
+      if (row.too_large) {
+        item.appendChild(make("span", "ut-state", "文件过大"));
+      }
+      const actions = make("div", "ut-actions");
+      if (!row.acknowledged) {
+        const ack = make("button", "mini-btn", "确认风险并启用");
+        ack.type = "button";
+        ack.addEventListener("click", () => showRiskDialog(row.file));
+        actions.appendChild(ack);
+      } else {
+        const toggle = make("button", "mini-btn", row.enabled ? "禁用" : "启用");
+        toggle.type = "button";
+        toggle.addEventListener("click", () => setUserToolEnabled(row.file, !row.enabled));
+        actions.appendChild(toggle);
+      }
+      const del = make("button", "mini-btn danger", "删除");
+      del.type = "button";
+      del.addEventListener("click", () => deleteUserTool(row.file));
+      actions.appendChild(del);
+      item.appendChild(actions);
+      utList.appendChild(item);
+    });
+  }
+
+  function showRiskDialog(fileName) {
+    const notice = riskNotice || { title: "风险提示", points: [], notice: "" };
+    const overlay = make("div", "risk-box");
+    const card = make("div", "risk-card");
+    card.appendChild(make("h3", "", notice.title));
+    card.appendChild(make("p", "", "即将集成工具文件：" + fileName));
+    const ul = make("ul");
+    (notice.points || []).forEach(p => ul.appendChild(make("li", "", p)));
+    card.appendChild(ul);
+    card.appendChild(make("div", "risk-notice", notice.notice));
+
+    const label = make("label", "risk-label");
+    const cb = make("input");
+    cb.type = "checkbox";
+    label.appendChild(cb);
+    label.appendChild(make("span", "", "我已了解上述风险，并自愿承担由此产生的后果"));
+    card.appendChild(label);
+
+    const actions = make("div", "risk-actions");
+    const cancel = make("button", "risk-cancel", "取消");
+    const ok = make("button", "risk-ok", "确认并启用");
+    ok.disabled = true;
+    cb.addEventListener("change", () => { ok.disabled = !cb.checked; });
+    cancel.addEventListener("click", () => overlay.remove());
+    ok.addEventListener("click", async () => {
+      ok.disabled = true;
+      const res = await fetch("/api/user-tools/acknowledge", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ file: fileName })
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        setToolsMsg(data.error || "确认失败", true);
+        overlay.remove();
+        return;
+      }
+      await setUserToolEnabled(fileName, true);
+      overlay.remove();
+    });
+    actions.appendChild(cancel);
+    actions.appendChild(ok);
+    card.appendChild(actions);
+    overlay.appendChild(card);
+    document.body.appendChild(overlay);
+  }
+
+  async function setUserToolEnabled(fileName, enabled) {
+    const res = await fetch("/api/user-tools/enable", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ file: fileName, enabled: enabled })
+    });
+    const data = await res.json();
+    if (!res.ok) { setToolsMsg(data.error || "操作失败", true); return; }
+    await loadUserTools();
+    await loadTools();
+    setToolsMsg((enabled ? "已启用" : "已禁用") + "工具：" + fileName, false);
+  }
+
+  async function deleteUserTool(fileName) {
+    if (!window.confirm("确定删除工具文件 " + fileName + " 吗？此操作不可撤销。")) return;
+    const res = await fetch("/api/user-tools/delete", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ file: fileName })
+    });
+    const data = await res.json();
+    if (!res.ok) { setToolsMsg(data.error || "删除失败", true); return; }
+    await loadUserTools();
+    await loadTools();
+    setToolsMsg("已删除工具：" + fileName, false);
+  }
 
   function make(tag, className, text) {
     const node = document.createElement(tag);
@@ -398,7 +760,6 @@
     }
   }
 
-  modeEl.addEventListener("change", () => { hintEl.textContent = HINTS[modeEl.value]; });
   kbUpload.addEventListener("click", uploadFile);
   kbFile.addEventListener("change", () => {
     const n = kbFile.files.length;
@@ -408,8 +769,6 @@
 
   document.querySelectorAll(".chip[data-q]").forEach(btn => {
     btn.addEventListener("click", () => {
-      modeEl.value = btn.dataset.mode;
-      hintEl.textContent = HINTS[modeEl.value];
       inputEl.value = btn.dataset.q;
       inputEl.focus();
     });
@@ -433,10 +792,15 @@
     return { wrap, bubble, body };
   }
 
-  function renderSources(bubble, sources) {
+  function renderSources(bubble, sources, toolLabel) {
     const box = make("div", "sources");
-    box.appendChild(make("div", "sources-title",
-      sources.length ? "来源片段（RAG 检索命中 " + sources.length + " 条）" : "来源片段（未命中资料，将按通用知识补充）"));
+    if (toolLabel) {
+      const used = make("div", "sources-title", "本次使用工具：" + toolLabel);
+      box.appendChild(used);
+    }
+    const title = make("div", "sources-title",
+      sources.length ? "来源片段（RAG 检索命中 " + sources.length + " 条）" : "来源片段（未命中资料，将按通用知识补充）");
+    box.appendChild(title);
     if (!sources.length) {
       box.appendChild(make("div", "no-source", "无命中片段：本地知识库中没有与本题相关的材料。"));
     }
@@ -462,15 +826,21 @@
     sendEl.textContent = "思考中…";
 
     try {
+      const payload = { question: question };
+      // 手动指定时把工具名传给后端；自动模式不传，由后端挑选
+      if (selectMode === "manual" && selectedTool) payload.tool = selectedTool;
       const res = await fetch("/api/chat", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ question: question, mode: modeEl.value })
+        body: JSON.stringify(payload)
       });
       const data = await res.json();
       placeholder.body.textContent = data.error ? ("请求失败：" + data.error) : data.answer;
       if (data.error) placeholder.body.classList.add("error");
-      renderSources(placeholder.bubble, data.sources || []);
+      if (data.tool_label) {
+        placeholder.wrap.dataset.tool = data.tool_label;
+      }
+      renderSources(placeholder.bubble, data.sources || [], data.tool_label || "");
     } catch (err) {
       placeholder.body.textContent = "无法连接本地服务：" + err;
       placeholder.body.classList.add("error");
@@ -490,6 +860,8 @@
   });
 
   loadKb();
+  loadTools();
+  loadUserTools();
 </script>
 </body>
 </html>

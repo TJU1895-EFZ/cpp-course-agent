@@ -174,7 +174,11 @@ BASE_PYTHON_PATH = Path(__file__).resolve().parent
 
 
 def list_user_tools() -> list[Tool]:
-    """加载所有已确认且已启用的用户工具；失败只跳过，不抛异常。"""
+    """加载所有已确认且已启用的用户工具；失败只跳过，不抛异常。
+
+    已确认但尚未启用的工具也会被返回，但标记为 enabled=False，
+    这样界面能展示它们、并允许用户启用。
+    """
     prefs = settings_store.get_settings()
     acknowledged = prefs.get("acknowledged_tools", {})
     enabled = set(prefs.get("enabled_user_tools", []))
@@ -189,9 +193,9 @@ def list_user_tools() -> list[Tool]:
             if not record or record.get("hash") != file_hash:
                 # 未确认或内容已变更 -> 不加载
                 continue
-            if path.name not in enabled:
-                continue
-            tools.append(_load_tool_object(path))
+            tool = _load_tool_object(path)
+            tool.enabled = path.name in enabled
+            tools.append(tool)
         except Exception as exc:
             # 坏工具只影响它自己，助手照常可用
             tools.append(

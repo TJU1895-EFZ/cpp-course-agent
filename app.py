@@ -17,6 +17,7 @@ from langchain_openai import ChatOpenAI
 
 import rag
 import settings as settings_store
+import usertools
 from prompts import ACTIVE_SYSTEM_PROMPT, render_quiz_prompt, render_rag_prompt
 from tools import LEGACY_MODE_TO_TOOL, Tool, get_builtin, tool_catalog
 from usertools import list_user_tools
@@ -101,6 +102,11 @@ def chat():
     requested = str(data.get("tool", "") or data.get("mode", "") or "").strip()
     if requested in LEGACY_MODE_TO_TOOL:
         requested = LEGACY_MODE_TO_TOOL[requested]
+
+    # 未显式指定时，读取用户在工具库保存的偏好（手动指定则直接用该工具）
+    prefs = settings_store.get_settings()
+    if not requested and prefs.get("tool_select_mode") == "manual":
+        requested = str(prefs.get("selected_tool", "")).strip()
 
     catalog = tool_catalog(list_user_tools())
 
@@ -188,6 +194,72 @@ def tools_select():
             "selected_tool": prefs["selected_tool"],
         }
     )
+
+
+# ---------------------------------------------------------------------------
+# 用户自定义工具：风险告知 -> 用户确认 -> 启用
+# ---------------------------------------------------------------------------
+
+RISK_NOTICE = {
+    "title": "集成用户自定义工具的风险提示",
+    "points": [
+        "该工具是 Python 程序，会在你的电脑上真实执行。",
+        "它可以读写本机任意文件、访问网络、启动子进程。",
+        "它可以读到项目里的 .env 文件，也就是你的模型 API Key。",
+        "它的第三方依赖需要你自己安装到虚拟环境里。",
+        "一旦集成，其输出会进入助手的回答上下文。",
+    ],
+    "notice": "请只集成你自己编写、或你完全信任来源的代码。相关风险由使用者自行承担。",
+}
+
+
+@app.get("/api/user-tools")
+def user_tools_list():
+    """列出用户自定义工具及其确认 / 启用状态，并返回风险提示文案。"""
+    rows = usertools.tool_status()
+    prefs = settings_store.get_settings()
+    return jsonify(
+        {
+            "tools": rows,
+            "risk_notice": RISK_NOTICE,
+            "max_bytes": usertools.MAX_TOOL_BYTES,
+            "enabled_user_tools": prefs.get("enabled_user_tools", []),
+        }
+    )
+
+
+@app.post("/api/user-tools/acknowledge")
+def user_tools_acknowledge():
+    """记录用户对某个工具的风险确认（按文件内容哈希绑定）。"""
+    data = request.get_json(silent=True) or {}
+    try:
+        result = usertools.acknowledge(str(data.get("file", "")))
+    except ValueError as exc:
+        return jsonify({"error": str(exc)}), 400
+    return jsonify({**result, "tools": usertools.tool_status()})
+
+
+@app.post("/api/user-tools/enable")
+def user_tools_enable():
+    """启用或禁用某个用户工具（启用前必须已完成风险确认）。"""
+    data = request.get_json(silent=True) or {}
+    enabled = bool(data.get("enabled", True))
+    try:
+        result = usertools.set_tool_enabled(str(data.get("file", "")), enabled)
+    except ValueError as exc:
+        return jsonify({"error": str(exc)}), 400
+    return jsonify({**result, "tools": usertools.tool_status()})
+
+
+@app.post("/api/user-tools/delete")
+def user_tools_delete():
+    """删除某个用户工具文件并清理其确认与启用记录。"""
+    data = request.get_json(silent=True) or {}
+    try:
+        result = usertools.delete_tool(str(data.get("file", "")))
+    except ValueError as exc:
+        return jsonify({"error": str(exc)}), 400
+    return jsonify({**result, "tools": usertools.tool_status()})
 
 
 @app.get("/api/knowledge")
