@@ -1,0 +1,10 @@
+# Python 3.10 - 3.12
+# LangChain 核心与 OpenAI 兼容模型接口
+langchain>=0.3.0,<1.0
+langchain-openai>=0.3.0,<1.0
+# Web 界面
+flask>=3.0,<4.0
+# 读取 .env 配置文件
+python-dotenv>=1.0,<2.0
+# 本地 BM25 关键词检索（不依赖向量库/embedding）
+rank-bm25>=0.2.2,<1.0

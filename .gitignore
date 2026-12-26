@@ -1,0 +1,16 @@
+# 密钥与本地运行环境（绝不提交）
+.env
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+
+# 用户上传的个人资料（保护隐私，不入库）
+knowledge_base/uploads/*
+!knowledge_base/uploads/.gitkeep
+
+# 分发包与临时文件
+dist/
+pip-*/
+*.log
+.DS_Store

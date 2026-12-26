@@ -1,0 +1,470 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>C++ 课程学习助手 · 本地知识库 RAG</title>
+  <style>
+    :root {
+      --bg: #f5f7fb;
+      --card: #ffffff;
+      --line: #e2e8f0;
+      --text: #1e293b;
+      --muted: #64748b;
+      --accent: #2563eb;
+      --accent-soft: #eff6ff;
+      --source-bg: #f8fafc;
+      --danger: #b91c1c;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      background: var(--bg);
+      color: var(--text);
+      font-family: "Microsoft YaHei", "Segoe UI", system-ui, sans-serif;
+      font-size: 15px;
+      line-height: 1.65;
+    }
+    .app {
+      max-width: 980px;
+      margin: 0 auto;
+      height: 100vh;
+      display: flex;
+      flex-direction: column;
+      padding: 16px 20px;
+      gap: 12px;
+    }
+    header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+    h1 { font-size: 20px; margin: 0; }
+    .subtitle { color: var(--muted); font-size: 13px; margin-top: 2px; }
+    .badge {
+      background: var(--accent-soft);
+      color: var(--accent);
+      border: 1px solid #bfdbfe;
+      border-radius: 999px;
+      padding: 4px 12px;
+      font-size: 12px;
+      white-space: nowrap;
+    }
+    .toolbar {
+      background: var(--card);
+      border: 1px solid var(--line);
+      border-radius: 10px;
+      padding: 10px 14px;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+    .toolbar label { font-size: 13px; color: var(--muted); white-space: nowrap; }
+    select {
+      border: 1px solid var(--line);
+      border-radius: 6px;
+      padding: 5px 8px;
+      background: #fff;
+      color: var(--text);
+      font-size: 14px;
+    }
+    #modeHint { font-size: 13px; color: var(--muted); }
+    .chips { display: flex; gap: 8px; flex-wrap: wrap; }
+    .chip {
+      border: 1px solid var(--line);
+      background: var(--card);
+      color: var(--text);
+      border-radius: 999px;
+      padding: 4px 12px;
+      font-size: 12px;
+      cursor: pointer;
+    }
+    .chip:hover { border-color: var(--accent); color: var(--accent); }
+    .kb {
+      background: var(--card);
+      border: 1px solid var(--line);
+      border-radius: 10px;
+      padding: 10px 14px;
+    }
+    .kb-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+    .kb-title { font-size: 13px; font-weight: 600; }
+    .kb-status { font-size: 12px; color: var(--muted); }
+    .kb-actions { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+    input[type=file] { font-size: 12px; max-width: 260px; }
+    button.kb-btn {
+      border: 1px solid var(--accent);
+      background: var(--accent-soft);
+      color: var(--accent);
+      border-radius: 6px;
+      padding: 4px 12px;
+      font-size: 12px;
+      cursor: pointer;
+    }
+    button.del-btn {
+      border: 1px solid var(--line);
+      background: #fff;
+      color: var(--danger);
+      border-radius: 4px;
+      padding: 1px 7px;
+      font-size: 11px;
+      cursor: pointer;
+    }
+    .kb-msg { font-size: 12px; margin-top: 6px; min-height: 16px; color: var(--muted); }
+    .kb-msg.error { color: var(--danger); }
+    .kb-list { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 6px; }
+    .kb-item {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      background: var(--source-bg);
+      border: 1px solid var(--line);
+      border-radius: 999px;
+      padding: 2px 8px;
+      font-size: 12px;
+    }
+    .chat {
+      flex: 1;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+      padding: 4px 2px;
+    }
+    .welcome {
+      background: var(--card);
+      border: 1px dashed var(--line);
+      border-radius: 10px;
+      padding: 18px 20px;
+      color: var(--muted);
+      font-size: 14px;
+    }
+    .welcome strong { color: var(--text); }
+    .msg { max-width: 92%; }
+    .msg.user { align-self: flex-end; }
+    .msg.assistant { align-self: flex-start; width: 92%; }
+    .bubble {
+      background: var(--card);
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      padding: 12px 16px;
+    }
+    .msg.user .bubble { background: var(--accent); color: #fff; border-color: var(--accent); }
+    .answer-body { white-space: pre-wrap; word-break: break-word; }
+    .error { color: var(--danger); }
+    .sources {
+      margin-top: 12px;
+      border-top: 1px dashed var(--line);
+      padding-top: 10px;
+    }
+    .sources-title {
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--muted);
+      margin-bottom: 8px;
+    }
+    .source-card {
+      background: var(--source-bg);
+      border: 1px solid var(--line);
+      border-left: 3px solid var(--accent);
+      border-radius: 6px;
+      padding: 8px 10px;
+      margin-bottom: 8px;
+    }
+    .source-meta { font-size: 12px; color: var(--accent); font-weight: 600; }
+    .source-snippet {
+      margin: 6px 0 0;
+      font-size: 12px;
+      color: #475569;
+      white-space: pre-wrap;
+      max-height: 140px;
+      overflow: auto;
+      font-family: Consolas, "Microsoft YaHei", monospace;
+    }
+    .no-source { font-size: 12px; color: var(--muted); font-style: italic; }
+    .composer {
+      background: var(--card);
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      padding: 10px 12px;
+    }
+    textarea {
+      width: 100%;
+      border: none;
+      outline: none;
+      resize: none;
+      font: inherit;
+      color: var(--text);
+      background: transparent;
+    }
+    .actions {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      border-top: 1px solid var(--line);
+      padding-top: 8px;
+    }
+    .tip { font-size: 12px; color: var(--muted); }
+    button.send {
+      background: var(--accent);
+      color: #fff;
+      border: none;
+      border-radius: 8px;
+      padding: 7px 20px;
+      font-size: 14px;
+      cursor: pointer;
+    }
+    button.send:disabled { opacity: 0.6; cursor: not-allowed; }
+  </style>
+</head>
+<body>
+<div class="app">
+  <header>
+    <div>
+      <h1>C++ 课程学习助手</h1>
+      <div class="subtitle">基于本地知识库的检索增强问答（BM25 + 校内 tju-llm）</div>
+    </div>
+    <span class="badge">仅监听 127.0.0.1 · 回答附带讲义出处</span>
+  </header>
+
+  <div class="toolbar">
+    <label for="mode">使用模式</label>
+    <select id="mode">
+      <option value="chat">课程问答（RAG）</option>
+      <option value="quiz_generate">小测辅助 · 出题</option>
+      <option value="quiz_grade">小测辅助 · 判题</option>
+      <option value="quiz_help">小测辅助 · 答疑</option>
+    </select>
+    <span id="modeHint">优先依据知识库回答并标出处；未覆盖时说明后可用通用知识补充。</span>
+  </div>
+
+  <div class="kb">
+    <div class="kb-head">
+      <div>
+        <span class="kb-title">知识库管理</span>
+        <span class="kb-status" id="kbStatus">正在加载…</span>
+      </div>
+      <div class="kb-actions">
+        <input type="file" id="kbFile" accept=".md,.txt,.cpp,.h,.hpp,.cc,.c,.py">
+        <button class="kb-btn" id="kbUpload" type="button">上传并加入检索</button>
+      </div>
+    </div>
+    <div class="kb-msg" id="kbMsg"></div>
+    <div class="kb-list" id="kbList"></div>
+  </div>
+
+  <div class="chips">
+    <button class="chip" type="button" data-mode="chat" data-q="指针和引用的区别">示例：指针和引用的区别</button>
+    <button class="chip" type="button" data-mode="chat" data-q="讲讲虚析构函数的作用">示例：虚析构函数</button>
+    <button class="chip" type="button" data-mode="chat" data-q="unique_ptr 和 shared_ptr 有什么区别">示例：智能指针</button>
+    <button class="chip" type="button" data-mode="quiz_generate" data-q="围绕继承与多态出一道问答或判断题">示例：出一道小测题</button>
+    <button class="chip" type="button" data-mode="quiz_grade" data-q="题目：指针和引用的三点主要区别是什么？学生答案：指针可以为空，引用不能为空，其他一样。请判题。">示例：判一道小测题</button>
+    <button class="chip" type="button" data-mode="chat" data-q="量子纠缠与黑洞熵的关系是什么？">示例：讲义未覆盖的问题</button>
+  </div>
+
+  <main id="chat" class="chat">
+    <div class="welcome">
+      <strong>欢迎使用！</strong> 提问前系统会先用 BM25 在本地 <code>knowledge_base/</code>（内置讲义 + 你上传的资料）中检索最相关段落，
+      再把「知识库材料 + 你的问题」发给模型。每条回答下方都会显示<strong>来源片段</strong>；若知识库未覆盖，助手会明确声明后改用通用知识补充，不会冒充讲义内容。
+    </div>
+  </main>
+
+  <form id="form" class="composer">
+    <textarea id="question" rows="2" placeholder="输入你的 C++ 问题，或粘贴小测题目与学生答案…"></textarea>
+    <div class="actions">
+      <span class="tip">Enter 发送 · Shift+Enter 换行</span>
+      <button id="send" class="send" type="submit">发送</button>
+    </div>
+  </form>
+</div>
+
+<script>
+  const chatEl = document.getElementById("chat");
+  const formEl = document.getElementById("form");
+  const inputEl = document.getElementById("question");
+  const modeEl = document.getElementById("mode");
+  const hintEl = document.getElementById("modeHint");
+  const sendEl = document.getElementById("send");
+  const kbStatus = document.getElementById("kbStatus");
+  const kbList = document.getElementById("kbList");
+  const kbMsg = document.getElementById("kbMsg");
+  const kbFile = document.getElementById("kbFile");
+
+  const HINTS = {
+    chat: "优先依据知识库回答并标出处；未覆盖时说明后可用通用知识补充。",
+    quiz_generate: "优先依据知识库出题，可写希望考查的知识点或题型。",
+    quiz_grade: "把「题目 + 学生答案」粘贴到输入框，按知识库要点判分。",
+    quiz_help: "粘贴小测题目，优先依据知识库讲解思路，未覆盖时明确说明。"
+  };
+
+  function make(tag, className, text) {
+    const node = document.createElement(tag);
+    if (className) node.className = className;
+    if (text !== undefined) node.textContent = text;
+    return node;
+  }
+
+  function setKbMsg(text, isError) {
+    kbMsg.textContent = text;
+    kbMsg.className = "kb-msg" + (isError ? " error" : "");
+  }
+
+  function renderKb(data) {
+    kbStatus.textContent = "已加载 " + data.chunks + " 个检索片段 · 上传 " + data.uploads.length + " 份";
+    kbList.textContent = "";
+    if (!data.uploads.length) {
+      kbList.appendChild(make("span", "kb-status", "暂无上传资料（可上传 .md / .txt / .cpp / .h / .py，单文件 ≤ 2 MB）"));
+      return;
+    }
+    data.uploads.forEach(item => {
+      const chip = make("span", "kb-item");
+      chip.appendChild(make("span", "", item.name + " (" + Math.max(1, Math.round(item.size / 1024)) + " KB)"));
+      const del = make("button", "del-btn", "删除");
+      del.type = "button";
+      del.addEventListener("click", () => deleteUpload(item.name));
+      chip.appendChild(del);
+      kbList.appendChild(chip);
+    });
+  }
+
+  async function loadKb() {
+    try {
+      const res = await fetch("/api/knowledge");
+      renderKb(await res.json());
+    } catch (err) {
+      kbStatus.textContent = "知识库状态加载失败";
+    }
+  }
+
+  async function uploadFile() {
+    const file = kbFile.files[0];
+    if (!file) { setKbMsg("请先选择文件", true); return; }
+    const form = new FormData();
+    form.append("file", file);
+    setKbMsg("正在上传并重建索引…", false);
+    try {
+      const res = await fetch("/api/knowledge/upload", { method: "POST", body: form });
+      const data = await res.json();
+      if (!res.ok) { setKbMsg(data.error || "上传失败", true); return; }
+      kbFile.value = "";
+      renderKb(data);
+      setKbMsg("已加入知识库：" + data.name + "，当前共 " + data.chunks + " 个检索片段", false);
+    } catch (err) {
+      setKbMsg("上传失败：" + err, true);
+    }
+  }
+
+  async function deleteUpload(name) {
+    try {
+      const res = await fetch("/api/knowledge/delete", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ name: name })
+      });
+      const data = await res.json();
+      if (!res.ok) { setKbMsg(data.error || "删除失败", true); return; }
+      renderKb(data);
+      setKbMsg("已移除：" + name, false);
+    } catch (err) {
+      setKbMsg("删除失败：" + err, true);
+    }
+  }
+
+  modeEl.addEventListener("change", () => { hintEl.textContent = HINTS[modeEl.value]; });
+  document.getElementById("kbUpload").addEventListener("click", uploadFile);
+
+  document.querySelectorAll(".chip[data-q]").forEach(btn => {
+    btn.addEventListener("click", () => {
+      modeEl.value = btn.dataset.mode;
+      hintEl.textContent = HINTS[modeEl.value];
+      inputEl.value = btn.dataset.q;
+      inputEl.focus();
+    });
+  });
+
+  function appendUser(text) {
+    const wrap = make("div", "msg user");
+    wrap.appendChild(make("div", "bubble", text));
+    chatEl.appendChild(wrap);
+    chatEl.scrollTop = chatEl.scrollHeight;
+  }
+
+  function appendAssistantPlaceholder() {
+    const wrap = make("div", "msg assistant");
+    const bubble = make("div", "bubble");
+    const body = make("div", "answer-body", "正在检索知识库并请求模型…");
+    bubble.appendChild(body);
+    wrap.appendChild(bubble);
+    chatEl.appendChild(wrap);
+    chatEl.scrollTop = chatEl.scrollHeight;
+    return { wrap, bubble, body };
+  }
+
+  function renderSources(bubble, sources) {
+    const box = make("div", "sources");
+    box.appendChild(make("div", "sources-title",
+      sources.length ? "来源片段（RAG 检索命中 " + sources.length + " 条）" : "来源片段（未命中资料，将按通用知识补充）"));
+    if (!sources.length) {
+      box.appendChild(make("div", "no-source", "无命中片段：本地知识库中没有与本题相关的材料。"));
+    }
+    sources.forEach(s => {
+      const card = make("div", "source-card");
+      card.appendChild(make("div", "source-meta",
+        "来源：" + s.source + "  |  章节：" + s.title + "  |  类型：" + (s.origin || "课程讲义") + "  |  相关度：" + s.score));
+      card.appendChild(make("pre", "source-snippet", s.text));
+      box.appendChild(card);
+    });
+    bubble.appendChild(box);
+  }
+
+  async function handleSubmit(event) {
+    event.preventDefault();
+    const question = inputEl.value.trim();
+    if (!question) return;
+
+    appendUser(question);
+    const placeholder = appendAssistantPlaceholder();
+    inputEl.value = "";
+    sendEl.disabled = true;
+    sendEl.textContent = "思考中…";
+
+    try {
+      const res = await fetch("/api/chat", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ question: question, mode: modeEl.value })
+      });
+      const data = await res.json();
+      placeholder.body.textContent = data.error ? ("请求失败：" + data.error) : data.answer;
+      if (data.error) placeholder.body.classList.add("error");
+      renderSources(placeholder.bubble, data.sources || []);
+    } catch (err) {
+      placeholder.body.textContent = "无法连接本地服务：" + err;
+      placeholder.body.classList.add("error");
+    } finally {
+      sendEl.disabled = false;
+      sendEl.textContent = "发送";
+      chatEl.scrollTop = chatEl.scrollHeight;
+    }
+  }
+
+  formEl.addEventListener("submit", handleSubmit);
+  inputEl.addEventListener("keydown", e => {
+    if (e.key === "Enter" && !e.shiftKey) {
+      e.preventDefault();
+      formEl.requestSubmit();
+    }
+  });
+
+  loadKb();
+</script>
+</body>
+</html>
