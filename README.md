@@ -146,6 +146,11 @@ python app.py
 .\.venv\Scripts\python.exe tests\eval_selector.py
 ```
 
+> 回归基线 `baseline_v2.1.json` 按「10 篇内置讲义、没有用户上传资料」的状态采集。
+> 如果 `knowledge_base/uploads/` 里已有个人资料，检索结果和来源会按设计发生变化，
+> 回归脚本的检索 / 来源断言就会与基线不一致；做发布回归时应使用干净副本，
+> 或先备份并移出个人上传资料。
+
 ## 6. 整体验收清单
 
 | 验收项 | 怎么测 | 通过标准 |
