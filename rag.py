@@ -71,18 +71,18 @@ def _read_text(path: Path) -> str:
 
 
 def _chunks_from_markdown(path: Path, uploaded: bool) -> list[dict]:
-    """按 Markdown 标题/空行切片，每段记录来源文件名、标题与正文。"""
+    """按 Markdown 章节聚合切片（代码块与正文留在同一片段），每段记录来源与标题。"""
     chunks: list[dict] = []
     chapter = path.stem
     section = ""
     buffer: list[str] = []
     in_code = False
+    MAX_LINES = 24
 
     def flush() -> None:
-        if not buffer:
-            return
+        nonlocal buffer
         body = "\n".join(buffer).strip()
-        buffer.clear()
+        buffer = []
         if not body:
             return
         prefix = "上传资料" if uploaded else "课程讲义"
@@ -106,11 +106,16 @@ def _chunks_from_markdown(path: Path, uploaded: bool) -> list[dict]:
         if not in_code and line.startswith("# ") and not line.startswith("## "):
             flush()
             chapter = line[2:].strip()
+            section = ""
         elif not in_code and line.startswith("## "):
             flush()
             section = line[3:].strip()
         elif not in_code and line.strip() == "":
-            flush()
+            # 只在片段较长时才切分，避免产生「### 代码示例」这类空壳片段
+            if len(buffer) >= MAX_LINES:
+                flush()
+            elif buffer:
+                buffer.append("")
         else:
             buffer.append(line)
     flush()
