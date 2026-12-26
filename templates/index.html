@@ -76,11 +76,23 @@
       min-width: 0;
       min-height: 0;
       overflow-y: auto;
+      overscroll-behavior: contain;
+      scrollbar-width: thin;
+      scrollbar-color: #cbd5e1 transparent;
       background: var(--card);
       border: 1px solid var(--line);
       border-radius: 10px;
       padding: 10px 14px;
     }
+    .tools::-webkit-scrollbar,
+    .kb-scroll::-webkit-scrollbar { width: 8px; }
+    .tools::-webkit-scrollbar-thumb,
+    .kb-scroll::-webkit-scrollbar-thumb {
+      background: #cbd5e1;
+      border-radius: 999px;
+    }
+    .tools::-webkit-scrollbar-track,
+    .kb-scroll::-webkit-scrollbar-track { background: transparent; }
     .tools-head {
       display: flex;
       align-items: center;
@@ -211,18 +223,59 @@
     .kb {
       grid-area: kb;
       min-width: 0;
+      height: 220px;
+      min-height: 140px;
+      max-height: 45vh;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
       background: var(--card);
       border: 1px solid var(--line);
       border-radius: 10px;
-      padding: 10px 14px;
+      padding: 10px 14px 0;
     }
     .kb-head {
+      flex: 0 0 auto;
       display: flex;
       align-items: center;
       justify-content: space-between;
       gap: 10px;
       flex-wrap: wrap;
     }
+    .kb-scroll {
+      flex: 1;
+      min-height: 0;
+      overflow-y: auto;
+      overscroll-behavior: contain;
+      padding: 0 4px 4px 0;
+      scrollbar-width: thin;
+      scrollbar-color: #cbd5e1 transparent;
+    }
+    .kb-resizer {
+      flex: 0 0 auto;
+      height: 18px;
+      margin: 4px -14px 0;
+      border-top: 1px solid var(--line);
+      cursor: ns-resize;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      touch-action: none;
+      user-select: none;
+    }
+    .kb-resizer::before {
+      content: "";
+      width: 44px;
+      height: 4px;
+      border-radius: 999px;
+      background: #cbd5e1;
+      transition: background 0.15s ease;
+    }
+    .kb-resizer:hover { background: #f8fafc; }
+    .kb-resizer:hover::before,
+    .kb-resizer.dragging::before { background: var(--accent); }
+    .kb-resizer:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+    body.kb-resizing { cursor: ns-resize; user-select: none; }
     .kb-title { font-size: 13px; font-weight: 600; }
     .kb-status { font-size: 12px; color: var(--muted); }
     .kb-actions { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
@@ -400,7 +453,7 @@
     <div class="tools-msg" id="toolsMsg"></div>
   </div>
 
-  <div class="kb">
+  <div class="kb" id="kbPanel">
     <div class="kb-head">
       <div>
         <span class="kb-title">知识库管理</span>
@@ -411,8 +464,12 @@
         <button class="kb-btn" id="kbUpload" type="button">上传并加入检索（可多选）</button>
       </div>
     </div>
-    <div class="kb-msg" id="kbMsg"></div>
-    <div class="kb-list" id="kbList"></div>
+    <div class="kb-scroll" id="kbScroll">
+      <div class="kb-msg" id="kbMsg"></div>
+      <div class="kb-list" id="kbList"></div>
+    </div>
+    <div class="kb-resizer" id="kbResizer" role="separator" aria-orientation="horizontal"
+         aria-label="调整知识库区域高度" title="拖动调整高度，双击恢复默认" tabindex="0"></div>
   </div>
 
   <div class="chips">
@@ -452,6 +509,8 @@
   const kbMsg = document.getElementById("kbMsg");
   const kbFile = document.getElementById("kbFile");
   const kbUpload = document.getElementById("kbUpload");
+  const kbPanel = document.getElementById("kbPanel");
+  const kbResizer = document.getElementById("kbResizer");
   const toolGrid = document.getElementById("toolGrid");
   const toolsStatus = document.getElementById("toolsStatus");
   const toolsMsg = document.getElementById("toolsMsg");
@@ -790,6 +849,99 @@
     }
   }
 
+  /* ---------- 知识库面板：拖动下边界调整高度 ---------- */
+  const KB_HEIGHT_KEY = "cpp-course-agent:kb-height";
+  const KB_DEFAULT_HEIGHT = 220;
+  const KB_MIN_HEIGHT = 140;
+
+  function clampKbHeight(height) {
+    const max = Math.max(KB_MIN_HEIGHT, window.innerHeight * 0.45);
+    return Math.round(Math.min(Math.max(height, KB_MIN_HEIGHT), max));
+  }
+
+  function setKbHeight(height, persist) {
+    const value = clampKbHeight(height);
+    kbPanel.style.height = value + "px";
+    if (persist) {
+      try {
+        localStorage.setItem(KB_HEIGHT_KEY, String(value));
+      } catch (err) {
+        // 隐私模式等场景可能禁用 localStorage，不影响当前会话内调整
+      }
+    }
+    return value;
+  }
+
+  function restoreKbHeight() {
+    try {
+      const saved = Number(localStorage.getItem(KB_HEIGHT_KEY));
+      if (Number.isFinite(saved) && saved > 0) setKbHeight(saved, false);
+    } catch (err) {
+      // 读取失败时使用 CSS 默认高度
+    }
+  }
+
+  function startKbResize(event) {
+    if (event.button !== undefined && event.button !== 0) return;
+    event.preventDefault();
+    const startY = event.clientY;
+    const startHeight = kbPanel.getBoundingClientRect().height;
+    kbResizer.classList.add("dragging");
+    document.body.classList.add("kb-resizing");
+    if (kbResizer.setPointerCapture && event.pointerId !== undefined) {
+      try {
+        kbResizer.setPointerCapture(event.pointerId);
+      } catch (err) {
+        // 指针捕获不可用时仍由 document 上的监听器处理
+      }
+    }
+
+    const onMove = moveEvent => {
+      setKbHeight(startHeight + moveEvent.clientY - startY, false);
+    };
+    const onEnd = () => {
+      document.removeEventListener("pointermove", onMove);
+      document.removeEventListener("pointerup", onEnd);
+      document.removeEventListener("pointercancel", onEnd);
+      kbResizer.classList.remove("dragging");
+      document.body.classList.remove("kb-resizing");
+      setKbHeight(kbPanel.getBoundingClientRect().height, true);
+    };
+    document.addEventListener("pointermove", onMove);
+    document.addEventListener("pointerup", onEnd);
+    document.addEventListener("pointercancel", onEnd);
+  }
+
+  kbResizer.addEventListener("pointerdown", startKbResize);
+  kbResizer.addEventListener("dblclick", () => {
+    try {
+      localStorage.removeItem(KB_HEIGHT_KEY);
+    } catch (err) {
+      // 忽略
+    }
+    setKbHeight(KB_DEFAULT_HEIGHT, false);
+  });
+  kbResizer.addEventListener("keydown", event => {
+    if (!["ArrowUp", "ArrowDown", "Home"].includes(event.key)) return;
+    event.preventDefault();
+    if (event.key === "Home") {
+      try {
+        localStorage.removeItem(KB_HEIGHT_KEY);
+      } catch (err) {
+        // 忽略
+      }
+      setKbHeight(KB_DEFAULT_HEIGHT, false);
+      return;
+    }
+    const current = kbPanel.getBoundingClientRect().height;
+    setKbHeight(current + (event.key === "ArrowUp" ? -20 : 20), true);
+  });
+  window.addEventListener("resize", () => {
+    if (kbPanel.style.height) {
+      setKbHeight(kbPanel.getBoundingClientRect().height, false);
+    }
+  });
+
   kbUpload.addEventListener("click", uploadFile);
   kbFile.addEventListener("change", () => {
     const n = kbFile.files.length;
@@ -889,6 +1041,7 @@
     }
   });
 
+  restoreKbHeight();
   loadKb();
   loadTools();
   loadUserTools();
