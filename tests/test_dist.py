@@ -54,6 +54,7 @@ def main() -> int:
                     "user_tools/.gitkeep",
                     ".env.example",
                     "README.md",
+                    "LICENSE",
                     "docs/TOOL_SELECTION.md",
                     "docs/USER_TOOLS.md",
                 }

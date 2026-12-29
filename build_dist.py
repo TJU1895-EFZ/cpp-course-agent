@@ -22,7 +22,7 @@ ZIP_PATH = DIST / "cpp-course-agent-v3.0.zip"
 INCLUDED_ROOT_FILES = {
     "启动助手.bat", ".env.example", ".gitignore", "requirements.txt",
     "test_llm.py", "rag.py", "prompts.py", "app.py", "build_dist.py",
-    "README.md", "settings.py", "usertools.py", "selector.py",
+    "README.md", "LICENSE", "settings.py", "usertools.py", "selector.py",
     "user_tool_runner.py",
 }
 INCLUDED_ROOT_DIRS = {"templates", "knowledge_base", "docs", "tools", "user_tools"}
